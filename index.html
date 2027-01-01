@@ -48,7 +48,7 @@ input, select { width: 100%; min-height: 44px; padding: 6px 10px; border: 1px so
 #status, #foot, #help, #menu { zoom: var(--ui, 1); }
 #game { position: fixed; inset: 0; overflow: hidden; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; text-shadow: 0 1px 2px #000, 0 0 8px rgba(0,0,0,.75); }
 #status { position: absolute; top: max(18px, env(safe-area-inset-top)); left: 16px; right: 16px; margin: 0; text-align: center; font: 28px/1.35 var(--kai); pointer-events: none; }
-#status.bust { color: var(--red); } #status.won { color: var(--gold); }
+#status.bust { color: var(--red); }
 .hit { position: absolute; border: 0; padding: 0; background: none; border-radius: 50%; transform: translate(-50%,-50%); outline: none; touch-action: manipulation; }
 .hit:disabled { cursor: default; }
 .flat .hit { background: #d9c88f; color: var(--ink); border-radius: 12px; font-size: 32px; text-shadow: none; }
@@ -73,6 +73,25 @@ kbd { font: 700 13px/1 Arial, sans-serif; color: #222; background: #e9e6df; bord
 #help table { width: 100%; border-collapse: collapse; } #help td, #help th { text-align: center; padding: 0; font-weight: 400; } #help th:first-child { text-align: left; white-space: nowrap; }
 #help tbody tr { border-top: 1px solid var(--paper-line); } #help svg { width: 21px; height: 21px; display: block; margin: auto; }
 .runs { border-top: 1px solid var(--paper-line); } .runs div { display: flex; align-items: center; gap: 2px; padding: 3px 0; } .runs b { margin-left: auto; font-weight: 400; } #help .runs svg { margin: 0; }
+
+/* 结算 */
+#end { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 14px; overflow: hidden; background: rgba(14,7,3,.6); text-shadow: none; animation: dim .5s both; }
+#end.lost { background: rgba(8,6,8,.78); }
+#end .paper { zoom: var(--ui, 1); position: relative; width: min(460px, 100%); max-height: 100%; overflow: auto; padding: 24px 26px; text-align: center; animation: drop .55s .25s cubic-bezier(.2,1.3,.4,1) both; }
+#end h2 { font: 76px/1.1 var(--kai); margin: 0; color: var(--red-ink); } #end h2.long { font-size: 50px; } #end.lost h2 { color: var(--ink); }
+#end p { margin: 8px 0 16px; text-wrap: balance; }
+#end table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+#end th { font-weight: 400; font-size: 14px; color: var(--ink-soft); } #end th, #end td { padding: 4px 3px; text-align: right; } #end tr > :first-child { text-align: left; white-space: nowrap; }
+#end tbody tr { border-top: 1px solid var(--paper-line); } #end td:first-child { font: 20px/1.4 var(--kai); } #end td:nth-child(2) { font-size: 21px; } #end .top td { color: var(--red-ink); }
+#end .row { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; margin-top: 20px; } #end .btn kbd { margin-left: 8px; }
+#end i { position: absolute; top: -40px; width: 26px; height: 26px; border-radius: 50%; border: 2px solid #7d5716; background: radial-gradient(circle, #e9c766 0 38%, #a87a26 42% 50%, #dcb04c 54%); animation: coin 2s linear both; }
+#game.over :is(#status, #foot, #help, #kept) { visibility: hidden; }
+@keyframes dim { from { opacity: 0; } }
+@keyframes drop { from { opacity: 0; transform: translateY(-50px) scale(1.15); } }
+@keyframes coin { to { transform: translateY(calc(100vh + 80px)) rotateX(1500deg) rotateZ(200deg); } }
+@media (max-width: 760px), (max-height: 620px) { #end .paper { padding: 18px 16px; } #end h2 { font-size: 62px; } #end h2.long { font-size: 40px; } }
+@media (orientation: landscape) and (max-height: 620px) { #end .paper { padding: 10px 18px; } #end h2, #end h2.long { font-size: 36px; } #end p { margin: 2px 0 6px; } #end th, #end td { padding: 1px 3px; } #end td:first-child { font-size: 17px; } #end td:nth-child(2) { font-size: 17px; } #end .row { margin-top: 10px; } }
+@media (prefers-reduced-motion: reduce) { #end, #end .paper { animation: none; } #end i { display: none; } }
 
 /* 触屏和小屏：操作做成真正的按钮，不显示键盘按键 */
 @media (max-width: 760px), (max-height: 620px), (pointer: coarse) {
@@ -153,6 +172,7 @@ kbd { font: 700 13px/1 Arial, sans-serif; color: #222; background: #e9e6df; bord
     <p id="tip" aria-live="polite"></p>
     <div id="acts"></div>
   </div>
+  <section id="end" role="dialog" aria-labelledby="endTitle" hidden></section>
 </main>
 <script>/* PeerJS 1.5.4, https://peerjs.com
 Copyright (c) 2015 Michelle Bu and Eric Zhang, http://peerjs.com
@@ -217,12 +237,13 @@ const canScore = vals => vals.some(v => v === 1 || v === 5 || vals.filter(x => x
 function d6() { const a = new Uint8Array(1); do crypto.getRandomValues(a); while (a[0] >= 252); return a[0] % 6 + 1; }
 
 function newGame(names, target) {
-  return { players: names.map(name => ({ name, score: 0, on: true })), target, cur: 0, phase: 'ready',
+  return { players: names.map(name => ({ name, score: 0, on: true, best: 0, busts: 0, wins: 0 })), target, cur: 0, phase: 'ready',
            turn: 0, dice: [], sel: [], kept: [], rollId: 0, msg: '' };
 }
 function roll(S, n) {
   S.dice = Array.from({ length: n }, d6); S.sel = S.dice.map(() => false); S.rollId++;
   S.phase = canScore(S.dice) ? 'pick' : 'bust';
+  if (S.phase === 'bust') S.players[S.cur].busts++;
 }
 function nextTurn(S, msg) {
   S.cur = (S.cur + 1) % S.players.length;
@@ -233,7 +254,7 @@ const picked = S => S.dice.filter((_, i) => S.sel[i]);
 function act(S, seat, a) {           // 返回是否有变化；不合法的操作直接忽略
   if (a.t === 'again' && S.phase === 'over') {
     const first = (S.winner + 1) % S.players.length;
-    S.players.forEach(p => p.score = 0); S.cur = first;
+    S.players.forEach(p => Object.assign(p, { score: 0, best: 0, busts: 0 })); S.cur = first;
     Object.assign(S, { phase: 'ready', turn: 0, dice: [], sel: [], kept: [], msg: '' });
     return true;
   }
@@ -251,8 +272,8 @@ function act(S, seat, a) {           // 返回是否有变化；不合法的操�
   }
   if (a.t === 'pass') {
     const p = S.players[S.cur], got = S.turn + pts;
-    p.score += got;
-    if (p.score >= S.target) { S.phase = 'over'; S.winner = S.cur; S.turn = got; }
+    p.score += got; p.best = Math.max(p.best, got);
+    if (p.score >= S.target) { S.phase = 'over'; S.winner = S.cur; S.turn = got; p.wins++; }
     else nextTurn(S, `${p.name} 收下 ${got} 分`);
     return true;
   }
@@ -796,12 +817,8 @@ function playRoll(knocks) {
 const PART_A = 'D4:2 F4:1 A4:2 G4:1|F4:1 G4:1 E4:1 F4:2 D4:1|C4:2 E4:1 G4:2 F4:1|E4:1 F4:1 D4:1 E4:3|D4:2 F4:1 A4:2 B4:1|C5:1 B4:1 A4:1 G4:2 A4:1|F4:1 E4:1 D4:1 E4:2 C4:1|D4:6';
 const PART_B = 'A4:2 A4:1 C5:2 B4:1|A4:1 B4:1 G4:1 A4:3|D5:2 C5:1 B4:2 A4:1|G4:1 A4:1 B4:1 A4:3|A4:2 C5:1 D5:2 C5:1|B4:1 A4:1 G4:1 F4:2 G4:1|A4:1 G4:1 F4:1 E4:2 C4:1|D4:6';
 const BASS_A = 'D D C A D G C D'.split(' '), BASS_B = 'D A G A D G C D'.split(' ');
-const SEMI = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }, hz = n => 440 * 2 ** ((SEMI[n[0]] + 12 * (+n[1] + 1) - 69) / 12);
-async function makeTune() {
-  const sr = 32000, beat = .245, bar = beat * 6;
-  const form = [['', BASS_A.slice(0, 4), 0], [PART_A, BASS_A, 'lute'], [PART_A, BASS_A, 'both'], [PART_B, BASS_B, 'flute'], [PART_B, BASS_B, 'both'], [PART_A, BASS_A, 'lute'], ['', BASS_A.slice(0, 4), 0]];
-  const len = Math.round(form.reduce((a, f) => a + f[1].length, 0) * bar * sr), L = new Float32Array(len), R = new Float32Array(len);
-  const put = (i, y, pan) => { i %= len; L[i] += y * (1 - pan); R[i] += y * (1 + pan); };   // 尾音绕回开头，循环没有接缝
+const SEMI = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }, hz = n => 440 * 2 ** ((SEMI[n[0]] + (n[1] === '#') + 12 * (+n.at(-1) + 1) - 69) / 12);
+function instruments(sr, put) {
   const pluck = (at, f, vol, pan, secs = 1.9) => {
     const n = Math.floor(sr / f - .6), fr = sr / f - .5 - n, c = (1 - fr) / (1 + fr), buf = new Float32Array(n); let lp = 0, prev = 0, y0 = 0, z0 = 0, s = Math.round((at + rand(0, .012)) * sr);
     for (let i = 0; i < n; i++) { lp += (Math.random() * 2 - 1 - lp) * .55; buf[i] = lp; }
@@ -810,6 +827,33 @@ async function makeTune() {
   const flute = (at, f, secs, vol, pan) => { const N = secs * sr, s = Math.round(at * sr); let ph = 0, lp = 0;
     for (let i = 0; i < N + 2400; i++) { const t = i / sr, env = Math.min(1, t / .05) * (i < N ? 1 : 1 - (i - N) / 2400); ph += 6.2832 * f * (1 + .0035 * Math.min(1, t * 2.5) * Math.sin(33 * t)) / sr; lp += (Math.random() * 2 - 1 - lp) * .3; put(s + i, (Math.sin(ph) + .22 * Math.sin(2 * ph) + .08 * Math.sin(3 * ph) + lp * .1) * env * vol, pan); } };
   const drum = (at, f, vol) => { const s = Math.round(at * sr); let ph = 0; for (let i = 0; i < sr * .3; i++) { const t = i / sr; ph += 6.2832 * (f + 45 * Math.exp(-t * 40)) / sr; put(s + i, (Math.sin(ph) * Math.exp(-t * 15) + (Math.random() * 2 - 1) * .16 * Math.exp(-t * 70)) * vol, .1); } };
+  return { pluck, flute, drum };
+}
+// 终局的一小段：赢了是上行的大调号子，输了是慢慢往下掉的小调
+const ENDING = {
+  win:  { beat: .15, lead: 'D4:1 F#4:1 A4:1 D5:2 A4:1 D5:5', chords: [[7, 'D3 A3 D4 F#4 A4 D5']], drums: [0, 3, 7] },
+  lose: { beat: .34, lead: 'A4:1 G4:1 F4:1 E4:1.5 D4:3', chords: [[5.5, 'D3 A3 D4 F4']], drums: [0, 5.5] },
+};
+const jingles = {};
+function playEnding(kind) {
+  if (!AC || document.hidden) return;
+  if (!jingles[kind]) {
+    const { beat, lead, chords, drums } = ENDING[kind], sr = 32000, len = sr * 4.6 | 0, buf = AC.createBuffer(2, len, sr), L = buf.getChannelData(0), R = buf.getChannelData(1);
+    const { pluck, flute, drum } = instruments(sr, (i, y, pan) => { if (i < len) { L[i] += y * (1 - pan); R[i] += y * (1 + pan); } }); let t = 0;
+    for (const note of lead.split(' ')) { const [n, d] = note.split(':'); pluck(t * beat, hz(n), .42, .1); flute(t * beat, hz(n) * (kind === 'win' ? 2 : 1), d * beat * .92, .08, -.1); t += +d; }
+    for (const [at, c] of chords) c.split(' ').forEach((n, i) => pluck(at * beat + i * .028, hz(n), .26, -.3 + i * .1, 2.6));
+    for (const at of drums) drum(at * beat, kind === 'win' ? 100 : 62, .5);
+    jingles[kind] = buf;
+  }
+  const src = AC.createBufferSource(), g = AC.createGain(), w = AC.createGain(); src.buffer = jingles[kind]; g.gain.value = .95; w.gain.value = .35;
+  src.connect(g); g.connect(out); g.connect(w); w.connect(room_); src.start(AC.currentTime + .15);
+}
+async function makeTune() {
+  const sr = 32000, beat = .245, bar = beat * 6;
+  const form = [['', BASS_A.slice(0, 4), 0], [PART_A, BASS_A, 'lute'], [PART_A, BASS_A, 'both'], [PART_B, BASS_B, 'flute'], [PART_B, BASS_B, 'both'], [PART_A, BASS_A, 'lute'], ['', BASS_A.slice(0, 4), 0]];
+  const len = Math.round(form.reduce((a, f) => a + f[1].length, 0) * bar * sr), L = new Float32Array(len), R = new Float32Array(len);
+  const put = (i, y, pan) => { i %= len; L[i] += y * (1 - pan); R[i] += y * (1 + pan); };   // 尾音绕回开头，循环没有接缝
+  const { pluck, flute, drum } = instruments(sr, put);
   let b = 0;
   for (const [tuneText, bass, voice] of form) {
     const bars = tuneText ? tuneText.split('|') : [];
@@ -843,7 +887,7 @@ async function musicSync() {
     tune.connect(tuneGain); tuneGain.connect(out); tuneGain.connect(w); w.connect(room_); tune.start();
     return musicSync();
   }
-  if (tuneGain) tuneGain.gain.setTargetAtTime(want ? .42 : 0, AC.currentTime, want ? .8 : .25);
+  if (tuneGain) tuneGain.gain.setTargetAtTime(!want ? 0 : S.phase === 'over' ? .1 : .42, AC.currentTime, want ? .8 : .25);
 }
 for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { audioOn(); setTimeout(musicSync); }, true);
 document.addEventListener('visibilitychange', () => { if (AC) document.hidden ? AC.suspend() : AC.resume(); });
@@ -897,6 +941,24 @@ function render() {
   }
   shownSel = [...S.sel];
   paint();
+  const over = S.phase === 'over';
+  if (over === $('end').hidden) { $('end').hidden = !over; $('game').classList.toggle('over', over); if (over) showEnd(); musicSync(); }
+}
+function showEnd() {                // 结算：谁赢了、最后一手、每个人这局的账
+  const mk = (tag, text, cls = '') => Object.assign(document.createElement(tag), { textContent: text, className: cls });
+  const W = S.players[S.winner], mine = mode !== 'local' && S.winner === seat, won = mine || mode === 'local', card = mk('div', '', 'paper'), table = mk('table', ''), body = mk('tbody', '');
+  const title = mk('h2', mode === 'local' ? `${W.name}赢了` : won ? '你赢了' : '你输了', mode === 'local' ? 'long' : ''); title.id = 'endTitle';
+  const line = (tag, cells, cls) => { const tr = mk('tr', '', cls); tr.append(...cells.map(c => mk(tag, c))); return tr; };
+  const head = mk('thead', ''); head.append(line('th', ['', '得分', '最大一手', '爆掉', '胜局']));
+  S.players.map((p, i) => [p, i]).sort((a, b) => b[0].score - a[0].score).forEach(([p, i]) => body.append(line('td', [mode !== 'local' && i === seat ? '你' : p.name, p.score, p.best || 0, `${p.busts || 0} 次`, p.wins || 0], i === S.winner ? 'top' : '')));
+  table.append(head, body);
+  const again = mk('button', '再来一局', 'btn main'), quit = mk('button', '离开', 'btn'), row = mk('div', '', 'row'), at = performance.now();
+  again.dataset.key = 'f'; again.append(mk('kbd', 'F')); again.onclick = () => { if (performance.now() - at > 900) send({ t: 'again' }); };   // 刚弹出来时不接，免得连点误触
+  quit.onclick = () => { if (performance.now() - at > 900) leave(); }; row.append(again, quit);
+  card.append(title, mk('p', `${won ? '' : W.name + ' '}收下 ${S.turn} 分，先到 ${S.target} 分。`), table, row);
+  const coins = won ? Array.from({ length: 26 }, () => { const c = mk('i', ''); c.style.cssText = `left:${rand(0, 97)}%;animation-delay:${rand(.2, 1.9)}s;animation-duration:${rand(1.5, 2.4)}s;scale:${rand(.7, 1.15)}`; return c; }) : [];
+  $('end').className = won ? '' : 'lost'; $('end').replaceChildren(...coins, card);
+  playEnding(won ? 'win' : 'lose');
 }
 function key(text, k, main, off, fn) {
   const b = document.createElement('button');
@@ -914,8 +976,8 @@ function paint() {
 
   placeHits();
   const st = $('status'), busted = S.phase === 'bust' && !rolling;
-  st.className = busted ? 'bust' : S.phase === 'over' ? 'won' : '';
-  st.textContent = rolling ? '' : { ready: who === '你' ? '轮到你了' : `轮到 ${who}`, pick: mine ? '' : `${who} 在挑骰子`, bust: `${nm}爆了，丢掉 ${S.turn} 分`, over: `${nm}赢了` }[S.phase];
+  st.className = busted ? 'bust' : '';
+  st.textContent = rolling ? '' : { ready: who === '你' ? '轮到你了' : `轮到 ${who}`, pick: mine ? '' : `${who} 在挑骰子`, bust: `${nm}爆了，丢掉 ${S.turn} 分` }[S.phase] || '';
   if (S.phase === 'ready' && S.msg) st.prepend(mode === 'local' ? S.msg : S.msg.replace(S.players[seat].name + ' ', '你'), document.createElement('br'));
 
   // 提示：开着时显示玩法面板，并说明眼下这一步该做什么
@@ -925,7 +987,7 @@ function paint() {
   else if (help && mine && !rolling) say = {
     ready: '点桌面任意处，掷出六颗骰子。',
     pick: pts ? '收下最稳。再掷时一颗都不中，就全丢。' : '点骰子选中，再点一次取消。凑出表里的组合。',
-    bust: '没有能计分的骰子，本回合的分清零。', over: '' }[S.phase];
+    bust: '没有能计分的骰子，本回合的分清零。' }[S.phase] || '';
   $('tip').textContent = say;
 
   const n = S.players.length, me = mode === 'local' ? 0 : seat, order = S.players.map((_, i) => (me + i) % n);
@@ -949,12 +1011,11 @@ function paint() {
   if (S.phase === 'pick' && mine) A.push(
     key(pts ? `留下，再掷 ${left} 颗` : '留下，再掷', 'f', true, !live || !pts, () => send({ t: 'cont' })),
     key(pts ? `收下 ${S.turn + pts} 分` : '收分，换人', 'q', true, !live || !pts, () => send({ t: 'pass' })));
-  if (S.phase === 'over') A.push(key('再来一局', 'f', true, false, () => send({ t: 'again' })));
   if (A.length === 1) A[0].classList.add('solo');
   const minor = document.createElement('div'); minor.className = 'minor';
   minor.append(key(music ? '音乐 开' : '音乐 关', 'm', false, false, () => { music = !music; try { localStorage.setItem('diceMusic', music ? '1' : '0'); } catch {} musicSync(); paint(); }),
          key(help ? '提示 开' : '提示 关', 'h', false, false, () => { help = !help; try { localStorage.setItem('diceHelp', help ? '1' : '0'); } catch {} paint(); if (small() && S.dice.length && !rolling) { layout(false); paint(); } }),
-         key('离开', '', false, false, () => { if (S.phase === 'over' || confirm('离开后这局就没了，确定吗？')) leave(); }));
+         key('离开', '', false, false, () => { if (confirm('离开后这局就没了，确定吗？')) leave(); }));
   $('acts').replaceChildren(...A, minor);
   drawSoon();
 }
@@ -977,7 +1038,7 @@ $('joinForm').onsubmit = e => { e.preventDefault(); join($('code').value); };
 $('bStart').onclick = () => { S = newGame(lobbyNames(), +$('target').value); changed(); };
 // 点桌面：轮到你就掷骰；挑骰子时选中离手指最近的那颗，靠得再近也不会点错
 $('game').onclick = e => {
-  if (!S || !e.detail || rolling || mySeat() !== S.cur || e.target.closest('.key')) return;
+  if (!S || !e.detail || rolling || S.phase === 'over' || mySeat() !== S.cur || e.target.closest('.key')) return;
   if (S.phase === 'ready') return send({ t: 'roll' });
   let best = null, near = 1;
   vis.forEach((d, i) => { const p = project([d.x, .5, d.z]), q = Math.hypot(e.clientX - p.x, e.clientY - p.y) / p.k; if (q < near) { near = q; best = i - S.kept.length; } });
@@ -993,7 +1054,7 @@ $('bQuit').onclick = leave;
 addEventListener('keydown', e => {
   if (!S || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key >= '1' && e.key <= '6') toggle(+e.key - 1);
-  const b = $('acts').querySelector(`[data-key="${e.key.toLowerCase().replace(/[^a-z]/g, '')}"]`);
+  const b = $(S.phase === 'over' ? 'end' : 'acts').querySelector(`[data-key="${e.key.toLowerCase().replace(/[^a-z]/g, '')}"]`);
   if (b && !b.disabled) b.click();
 });
 drawSoon();
