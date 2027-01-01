@@ -714,12 +714,18 @@ function throwDice(vals, far) {
 
 const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let rollMs = 0;
+// 两个姿态取平均后不再是标准的旋转（会略微缩水），着色器按镜头距离放大这点误差，骰子就会缺一块；所以要校正回来
+function square(R) {
+  const unit = v => { const l = Math.hypot(...v); return v.map(x => x / l); };
+  const x = unit(R.slice(0, 3)), y0 = R.slice(3, 6), k = dot(x, y0), y = unit(y0.map((v, i) => v - k * x[i]));
+  return [...x, ...y, ...cross(x, y)];
+}
 function place(d, now) {
   if (d.path) {                    // 播放录下的轨迹；最后几帧贴到完全放平
     const f = Math.max(0, (now - d.t0) / 1000 / STEP / KEEP), n = d.path.length, i = Math.floor(f);
     if (i >= n - 1) return { R: d.R, p: [d.x, .5, d.z], done: true };
     const a = d.path[i], b = d.path[i + 1], k = f - i, e = Math.max(0, 1 - (n - 1 - f) / 10), mix = (u, v, w) => (u + (v - u) * k) * (1 - e) + w * e, end = [d.x, .5, d.z];
-    return { R: a.R.map((x, j) => mix(x, b.R[j], d.R[j])), p: a.p.map((x, j) => mix(x, b.p[j], end[j])), done: false };
+    return { R: square(a.R.map((x, j) => mix(x, b.R[j], d.R[j]))), p: a.p.map((x, j) => mix(x, b.p[j], end[j])), done: false };
   }
   const q = CALM ? 1 : Math.min(1, Math.max(0, (now - d.t0) / 420)), e = 1 - (1 - q) ** 3;
   return { R: d.R, p: [d.fx + (d.x - d.fx) * e, .5 + Math.sin(q * Math.PI) * .5, d.fz + (d.z - d.fz) * e], done: q >= 1 };
