@@ -54,6 +54,7 @@ input, select { width: 100%; min-height: 44px; padding: 6px 10px; border: 1px so
 .flat .hit { background: #d9c88f; color: var(--ink); border-radius: 12px; font-size: 32px; text-shadow: none; }
 .flat .hit[aria-pressed="true"] { box-shadow: 0 0 0 4px var(--blue); }
 #foot { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 28px max(22px, env(safe-area-inset-bottom)); display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 8px 28px; align-items: end; }
+#kept { position: absolute; margin: 0; padding: 1px 10px; font-size: calc(15px * var(--ui, 1)); line-height: 1.5; white-space: nowrap; text-shadow: none; transform: translate(-50%,-50%); pointer-events: none; }
 #tip { margin: 0; text-align: center; font-size: 17px; justify-self: center; max-width: 30em; }
 #score { border-collapse: collapse; font-variant-numeric: tabular-nums; }
 #score th, #score td { padding: 0 12px; text-align: center; font-weight: 400; line-height: 1.45; }
@@ -144,6 +145,7 @@ kbd { font: 700 13px/1 Arial, sans-serif; color: #222; background: #e9e6df; bord
 <main id="game" hidden>
   <p id="status" aria-live="polite"></p>
   <div id="dice"></div>
+  <p id="kept" class="paper" hidden>已留下</p>
   <aside id="help" class="paper">
   </aside>
   <div id="foot">
@@ -735,7 +737,7 @@ function draw(now) {
     const a = place(d, performance.now()); busy = busy || !a.done;
     pos.push(...a.p); rot.push(...a.R);
     const j = i - base, on = S && j >= 0 && !rolling;
-    mark.push(on && S.sel[j] ? 1 : 0, on && hover === j ? 1 : 0, foe ? 1 : 0, S && S.phase === 'bust' && !rolling ? .55 : 1);
+    mark.push(on && S.sel[j] ? 1 : 0, on && hover === j ? 1 : 0, foe ? 1 : 0, j < 0 ? .5 : S && S.phase === 'bust' && !rolling ? .55 : 1);   // 留下的骰子压暗
   });
   gl.uniform2f(U.uRes, w, h); gl.uniform1f(U.uDist, view().d); gl.uniform1i(U.uN, vis.length);
   if (vis.length) { gl.uniform3fv(U.uPos, pos); gl.uniformMatrix3fv(U.uRot, false, rot); gl.uniform4fv(U.uMark, mark); }
@@ -865,10 +867,13 @@ function layout(fresh) {            // 新掷一次，并把刚留下的骰子�
     b.onpointerleave = b.onblur = () => { hover = -1; drawSoon(); };
     return b;
   }));
-  hover = -1; placeHits();
+  hover = -1;
 }
 function placeHits() {
   [...$('dice').children].forEach((b, i) => { const d = vis[S.kept.length + i], p = project([d.x, .5, d.z]); b.style.cssText = `left:${p.x}px;top:${p.y}px;width:${p.k * 1.25}px;height:${p.k * 1.25}px`; });
+  const low = Math.max(...vis.slice(0, S.kept.length).map(d => d.z)), K = vis.slice(0, S.kept.length).filter(d => d.z > low - .5);
+  $('kept').hidden = !K.length;      // “已留下”标签压在最下面一排的下沿正中
+  if (K.length) { const p = project([K.reduce((a, d) => a + d.x, 0) / K.length, .5, low + .5]); $('kept').style.cssText = `left:${p.x}px;top:${p.y}px`; }
 }
 function render() {
   if (!S) return;
@@ -901,6 +906,7 @@ function paint() {
     if (!gl) d.textContent = S.dice[i];
   });
 
+  placeHits();
   const st = $('status'), busted = S.phase === 'bust' && !rolling;
   st.className = busted ? 'bust' : S.phase === 'over' ? 'won' : '';
   st.textContent = rolling ? '' : { ready: who === '你' ? '轮到你了' : `轮到 ${who}`, pick: mine ? '' : `${who} 在挑骰子`, bust: `${nm}爆了，丢掉 ${S.turn} 分`, over: `${nm}赢了` }[S.phase];
@@ -967,9 +973,11 @@ $('bStart').onclick = () => { S = newGame(lobbyNames(), +$('target').value); cha
 $('game').onclick = e => {
   if (!S || !e.detail || rolling || mySeat() !== S.cur || e.target.closest('.key')) return;
   if (S.phase === 'ready') return send({ t: 'roll' });
-  let best = -1, near = 1;
-  S.dice.forEach((_, i) => { const d = vis[S.kept.length + i], p = project([d.x, .5, d.z]), q = Math.hypot(e.clientX - p.x, e.clientY - p.y) / p.k; if (q < near) { near = q; best = i; } });
-  if (best >= 0) toggle(best);
+  let best = null, near = 1;
+  vis.forEach((d, i) => { const p = project([d.x, .5, d.z]), q = Math.hypot(e.clientX - p.x, e.clientY - p.y) / p.k; if (q < near) { near = q; best = i - S.kept.length; } });
+  if (best === null) return;
+  if (best < 0) $('tip').textContent = '这颗已经留下了，分算在本回合里，不能再选。';
+  else toggle(best);
 };
 $('bInvite').onclick = async () => {
   try { await navigator.clipboard.writeText(inviteLink()); $('bInvite').textContent = '已复制，发给朋友吧'; setTimeout(() => { $('bInvite').textContent = '复制邀请链接'; }, 2000); }
