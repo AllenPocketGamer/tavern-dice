@@ -41,7 +41,7 @@ input, select { width: 100%; min-height: 44px; padding: 6px 10px; border: 1px so
 .join input::placeholder { letter-spacing: 0; }
 #lobbyHint { overflow-wrap: anywhere; }
 .code { font-size: 44px; letter-spacing: .2em; line-height: 1.2; margin: 4px 0; user-select: all; }
-#lobbyList { padding-left: 22px; }
+#lobbyList { padding-left: 22px; } #lobbyList button { border: 0; background: none; color: var(--red-ink); text-decoration: underline; padding: 6px 10px; }
 .err { color: var(--red-ink); min-height: 1.6em; margin: 10px 0 0; }
 
 /* 对局：直接写在桌面上 */
@@ -62,6 +62,8 @@ input, select { width: 100%; min-height: 44px; padding: 6px 10px; border: 1px so
 #score th.cur { color: var(--gold); } #score .off { opacity: .45; }
 #score .big td { font-size: 27px; } #score .mid { color: #d3c39d; font-size: 15px; } #score .big .mid { font-size: 23px; color: var(--gold); }
 #score .me { color: var(--blue); } #score .foe { color: var(--red); } #score tr:not(.big) .me, #score tr:not(.big) .foe { color: var(--cream); }
+#score.many { display: grid; grid-template-columns: repeat(var(--cols), auto); gap: 4px 18px; } #score .sum { grid-column: 1 / -1; color: #d3c39d; font-size: 16px; white-space: nowrap; }
+#score .one b { display: block; font: 18px/1.3 var(--kai); white-space: nowrap; } #score .one span { display: block; font-size: 23px; line-height: 1.25; } #score .one.me span { color: var(--blue); } #score .one.cur b { color: var(--gold); }
 #foot, #help { pointer-events: none; } .key { pointer-events: auto; }
 #acts { display: flex; flex-direction: column; align-items: flex-end; }
 .key { border: 0; background: none; padding: 5px 0; min-height: 38px; text-shadow: inherit; display: flex; align-items: center; gap: 10px; text-align: right; }
@@ -83,14 +85,14 @@ kbd { font: 700 13px/1 Arial, sans-serif; color: #222; background: #e9e6df; bord
 #end table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 #end th { font-weight: 400; font-size: 14px; color: var(--ink-soft); } #end th, #end td { padding: 4px 3px; text-align: right; } #end tr > :first-child { text-align: left; white-space: nowrap; }
 #end tbody tr { border-top: 1px solid var(--paper-line); } #end td:first-child { font: 20px/1.4 var(--kai); } #end td:nth-child(2) { font-size: 21px; } #end .top td { color: var(--red-ink); }
-#end .row { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; margin-top: 20px; } #end .btn kbd { margin-left: 8px; }
+#end .row { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; margin-top: 12px; padding: 8px 0 16px; position: sticky; bottom: 0; background: var(--paper); } #end .paper.paper { padding-bottom: 0; } #end .btn kbd { margin-left: 8px; }
 #end i { position: absolute; top: -40px; width: 26px; height: 26px; border-radius: 50%; border: 2px solid #7d5716; background: radial-gradient(circle, #e9c766 0 38%, #a87a26 42% 50%, #dcb04c 54%); animation: coin 2s linear both; }
 #game.over :is(#status, #foot, #help, #kept) { visibility: hidden; }
 @keyframes dim { from { opacity: 0; } }
 @keyframes drop { from { opacity: 0; transform: translateY(-50px) scale(1.15); } }
 @keyframes coin { to { transform: translateY(calc(100vh + 80px)) rotateX(1500deg) rotateZ(200deg); } }
 @media (max-width: 760px), (max-height: 620px) { #end .paper { padding: 18px 16px; } #end h2 { font-size: 62px; } #end h2.long { font-size: 40px; } }
-@media (orientation: landscape) and (max-height: 620px) { #end .paper { padding: 10px 18px; } #end h2, #end h2.long { font-size: 36px; } #end p { margin: 2px 0 6px; } #end th, #end td { padding: 1px 3px; } #end td:first-child { font-size: 17px; } #end td:nth-child(2) { font-size: 17px; } #end .row { margin-top: 10px; } }
+@media (orientation: landscape) and (max-height: 620px) { #end .paper { padding: 10px 18px; } #end h2, #end h2.long { font-size: 36px; } #end p { margin: 2px 0 6px; } #end th, #end td { padding: 1px 3px; } #end td:first-child { font-size: 17px; } #end td:nth-child(2) { font-size: 17px; } #end .row { margin-top: 2px; } }
 @media (prefers-reduced-motion: reduce) { #end, #end .paper { animation: none; } #end i { display: none; } }
 
 /* 触屏和小屏：操作做成真正的按钮，不显示键盘按键 */
@@ -114,6 +116,10 @@ kbd { font: 700 13px/1 Arial, sans-serif; color: #222; background: #e9e6df; bord
   #score.crowd th, #score.crowd td { padding: 0 3px; } #score.crowd th { font-size: 15px; line-height: 1.2; width: 3.4em; max-width: 3.4em; white-space: normal; vertical-align: bottom; }
   #score.crowd .big td { font-size: 19px; } #score.crowd .big .mid { font-size: 16px; } #score.crowd .mid { font-size: 13px; white-space: nowrap; }
 }
+/* 小屏五个人以上 */
+@media (max-width: 760px), (max-height: 620px) {
+  #score.many { gap: 2px 6px; } #score .sum { font-size: 13px; } #score .one b { font-size: 14px; line-height: 17px; } #score .one span { font-size: 16px; line-height: 18px; }
+}
 /* 竖屏：比分在上，两个大按钮横在最下面，拇指够得到 */
 @media (orientation: portrait) and (max-width: 760px) {
   .helped #status { top: 150px; }
@@ -121,6 +127,8 @@ kbd { font: 700 13px/1 Arial, sans-serif; color: #222; background: #e9e6df; bord
   #tip { grid-area: 1 / 1 / 2 / 3; } #score { grid-area: 2 / 1 / 3 / 3; justify-self: start; }
   #acts { display: contents; } .minor { grid-area: 2 / 1 / 3 / 3; justify-self: end; } .minor .key { min-height: 36px; }
   .key.main { grid-row: 3; padding: 4px 8px; } .key.solo { grid-column: 1 / 3; }
+  #score.many { justify-self: stretch; grid-template-columns: repeat(var(--cols), 1fr); } #score.many .sum { line-height: 34px; }
+  .many .minor { display: flex; gap: 12px; align-self: start; } .many .minor .key { min-height: 34px; padding: 0; font-size: 13px; }
 }
 /* 横屏手机：右边一栏放计分表和按钮 */
 @media (orientation: landscape) and (max-height: 620px) {
@@ -128,6 +136,7 @@ kbd { font: 700 13px/1 Arial, sans-serif; color: #222; background: #e9e6df; bord
   #help .runs svg { width: 8px; height: 8px; } .runs div { gap: 1px; } .runs b { margin-left: 3px; }
   #status, .helped #status { top: 10px; right: 280px; }
   #foot { grid-template-columns: auto minmax(0,1fr) 250px; padding: 0 14px 10px; gap: 8px 12px; } #tip { font-size: 15px; }
+  #score.many { grid-template-columns: auto auto; gap: 0 10px; min-width: 205px; } #score .one { display: flex; justify-content: space-between; gap: 6px; align-items: baseline; } #score .one b { font-size: 13px; line-height: 24px; } #score .one span { font-size: 14px; line-height: 24px; }
   #acts { align-items: stretch; gap: 7px; } .key.main { min-height: 44px; } .minor { display: flex; justify-content: space-between; } .minor .key { min-height: 36px; }
 }
 </style>
@@ -142,12 +151,14 @@ kbd { font: 700 13px/1 Arial, sans-serif; color: #222; background: #e9e6df; bord
     <div class="who"><div><span>今晚你叫</span><b id="name"></b></div><button class="btn" id="bName">换一个</button></div>
     <label><span>先到多少分获胜</span>
       <select id="target"><option>1500</option><option>2000</option><option selected>3000</option><option>4000</option><option>6000</option></select></label>
-    <label><span>AI 对手</span>
+    <label><span>一共几个人（开房间的不用选）</span>
+      <select id="count"><option value="2">2 人</option><option value="3">3 人</option><option value="4">4 人</option><option value="5">5 人</option><option value="6">6 人</option><option value="7">7 人</option><option value="8">8 人</option></select></label>
+    <label><span>AI 水平</span>
       <select id="level"><option value="">普通人，凭胆量玩</option><option value="pro">老手，每步都算概率</option></select></label>
     <div class="stack">
       <button class="btn main" id="bAi">和 AI 对手玩</button>
       <button class="btn" id="bHost">开房间，叫朋友来</button>
-      <button class="btn" id="bLocal">两人同屏轮流玩</button>
+      <button class="btn" id="bLocal">同屏轮流玩</button>
       <form class="join" id="joinForm"><input id="code" maxlength="5" placeholder="房间号" aria-label="房间号" autocomplete="off"><button class="btn">加入</button></form>
     </div>
     <p class="err" id="err" role="alert"></p>
@@ -157,7 +168,7 @@ kbd { font: 700 13px/1 Arial, sans-serif; color: #222; background: #e9e6df; bord
     <p class="code" id="roomCode"></p>
     <p id="lobbyHint"></p>
     <ol id="lobbyList"></ol>
-    <div class="stack"><button class="btn" id="bInvite">复制邀请链接</button><button class="btn main" id="bStart">开始</button><button class="btn" id="bQuit">离开房间</button></div>
+    <div class="stack"><button class="btn" id="bBot">加一个 AI 玩家</button><button class="btn" id="bInvite">复制邀请链接</button><button class="btn main" id="bStart">开始</button><button class="btn" id="bQuit">离开房间</button></div>
   </div>
 </main>
 
@@ -168,7 +179,7 @@ kbd { font: 700 13px/1 Arial, sans-serif; color: #222; background: #e9e6df; bord
   <aside id="help" class="paper">
   </aside>
   <div id="foot">
-    <table id="score"></table>
+    <div id="score"></div>
     <p id="tip" aria-live="polite"></p>
     <div id="acts"></div>
   </div>
@@ -288,6 +299,7 @@ const GIVEN = '扬 彼得 马丁 瓦茨 米库 雅各布 马捷 托马什 奥塔
 const any = list => list[crypto.getRandomValues(new Uint32Array(1))[0] % list.length];
 function randomName(taken = []) { for (;;) { const n = any(TRADE) + any(GIVEN); if (n.length <= 5 && !taken.includes(n)) return n; } }
 
+const MAX = 8;
 let S = null, mode = 'local', seat = 0, peer = null, room = '', guests = [], hostConn = null, bustTimer = 0, aiTimer = 0;
 const isAuth = () => mode !== 'guest';
 const mySeat = () => mode === 'local' ? S.cur : seat;
@@ -297,22 +309,25 @@ function send(a) {
   else if (hostConn && hostConn.open) { if (a.t === 'sel') { S.sel = a.sel; render(); } hostConn.send(a); }
 }
 function apply(who, a) { if (S && act(S, who, a)) changed(); }
+// 两个以上 AI 时，AI 的回合放快些，免得久等
+const rush = () => !!S.players[S.cur].ai && S.players.filter(p => p.ai).length > 1;
 function changed() {
-  clearTimeout(bustTimer);
+  clearTimeout(bustTimer); sync(); render();
   if (S.phase === 'bust') {
     const id = S.rollId;
     bustTimer = setTimeout(() => {
       if (!S || S.phase !== 'bust' || S.rollId !== id) return;
       nextTurn(S, `${S.players[S.cur].name} 爆了，丢掉 ${S.turn} 分`); changed();
-      }, 4800);
+    }, rush() ? rollMs + 1500 : 4800);
   }
-  sync(); render(); aiThink();
+  aiThink();
 }
 function sync() {
   if (mode !== 'host') return;
-  guests.forEach((g, i) => { if (g.conn && g.conn.open) g.conn.send(S ? { t: 'state', S, seat: i + 1 } : { t: 'lobby', names: lobbyNames(), target: +$('target').value }); });
+  guests.forEach((g, i) => { if (g.conn && g.conn.open) g.conn.send(S ? { t: 'state', S, seat: i + 1 } : { t: 'lobby', names: lobbyShown(), target: +$('target').value }); });
 }
-const lobbyNames = () => [myName(), ...guests.map(g => g.name)];
+const lobbyNames = () => [myName(), ...guests.map(g => g.name)];       // guests 里也放 AI 玩家（ai: true，没有连接），座位号都是下标 + 1
+const lobbyShown = () => [myName(), ...guests.map(g => g.name + (g.ai ? '（AI）' : ''))];
 const clean = s => String(s || '').trim().slice(0, 12);
 const myName = () => $('name').textContent;
 
@@ -335,7 +350,7 @@ function host() {
   const abc = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   room = Array.from(crypto.getRandomValues(new Uint8Array(5)), b => abc[b % abc.length]).join('');
   peer = new Peer('tavern-dice-' + room, NET);
-  peer.on('open', () => { if (mode === 'host') showLobby(lobbyNames()); });
+  peer.on('open', () => { if (mode === 'host') showLobby(lobbyShown()); });
   peer.on('disconnected', () => { if (peer && !peer.destroyed) peer.reconnect(); });
   peer.on('error', netError);
   peer.on('connection', conn => {
@@ -345,7 +360,7 @@ function host() {
         const id = String(m.id).slice(0, 40);
         let g = guests.find(x => x.id === id);
         if (!g) {
-          if (S || guests.length >= 3) { conn.send({ t: 'full' }); return; }
+          if (S || guests.length >= MAX - 1) { conn.send({ t: 'full' }); return; }
           const n = clean(m.name); guests.push(g = { id, name: n && !lobbyNames().includes(n) ? n : randomName(lobbyNames()) });
         }
         g.conn = conn;
@@ -364,7 +379,7 @@ function host() {
 }
 function mark(g, on) {
   if (S) { S.players[guests.indexOf(g) + 1].on = on; sync(); render(); }
-  else { sync(); showLobby(lobbyNames()); }
+  else { sync(); showLobby(lobbyShown()); }
 }
 
 function join(code) {
@@ -401,10 +416,14 @@ function leave() {
 function showLobby(names, target) {
   $('err').textContent = ''; $('home').hidden = true; $('lobby').hidden = false;
   $('roomCode').textContent = room;
-  $('lobbyList').replaceChildren(...names.map(n => Object.assign(document.createElement('li'), { textContent: n })));
   const h = mode === 'host';
-  $('lobbyHint').textContent = h ? '把邀请链接或房间号发给朋友，最多四个人。这个页面要一直开着。' : `等房主开始。先到 ${target} 分获胜。`;
-  $('bInvite').hidden = !h; $('bStart').hidden = !h; $('bStart').disabled = names.length < 2;
+  $('lobbyList').replaceChildren(...names.map((n, i) => {
+    const li = Object.assign(document.createElement('li'), { textContent: n }), g = h && guests[i - 1];
+    if (g && g.ai) li.append(Object.assign(document.createElement('button'), { textContent: '移除', onclick: () => { guests.splice(guests.indexOf(g), 1); sync(); showLobby(lobbyShown()); } }));
+    return li;
+  }));
+  $('lobbyHint').textContent = h ? '把邀请链接或房间号发给朋友，最多八个人，人不够可以加 AI。这个页面要一直开着。' : `等房主开始。先到 ${target} 分获胜。`;
+  $('bBot').hidden = !h; $('bBot').disabled = names.length >= MAX; $('bInvite').hidden = !h; $('bStart').hidden = !h; $('bStart').disabled = names.length < 2;
 }
 
 /* ---------- AI 对手：算这一回合平均最多能拿几分 ---------- */
@@ -462,12 +481,13 @@ function casualMove(S) {
 // 每次状态变化后排下一步：掷骰 → 一颗一颗挑 → 收分或再掷
 function aiThink() {
   clearTimeout(aiTimer);
-  if (mode !== 'ai' || S.cur !== 1 || (S.phase !== 'ready' && S.phase !== 'pick')) return;
-  const go = (ms, a) => { aiTimer = setTimeout(() => apply(1, a), ms); };
-  if (S.phase === 'ready') return go(1300, { t: 'roll' });
+  if (!isAuth() || !S.players[S.cur].ai || (S.phase !== 'ready' && S.phase !== 'pick')) return;
+  const who = S.cur, pace = rush() ? .4 : 1;
+  const go = (ms, a) => { aiTimer = setTimeout(() => apply(who, a), ms); };
+  if (S.phase === 'ready') return go(1300 * pace, { t: 'roll' });
   const m = ($('level').value ? bestMove : casualMove)(S), i = m.sel.findIndex((x, k) => x && !S.sel[k]);
-  if (i < 0) return go(1000, { t: m.t });
-  go(S.sel.some(Boolean) ? 380 : rollMs + 900, { t: 'sel', sel: S.sel.map((x, k) => x || k === i) });
+  if (i < 0) return go(1000 * pace, { t: m.t });
+  go(S.sel.some(Boolean) ? 380 * pace : rollMs + 900 * pace, { t: 'sel', sel: S.sel.map((x, k) => x || k === i) });
 }
 
 /* ---------- 画面：桌面和骰子都由着色器画 ---------- */
@@ -614,14 +634,14 @@ function zone() {                  // 屏幕上能放骰子的范围，换算成
   const zAt = px => (px - innerHeight / 2) / k / Math.sin(PITCH), xAt = px => (px - innerWidth / 2) / k;
   const span = (a, b, min) => b - a < min ? [(a + b - min) / 2, (a + b + min) / 2] : [a, b];   // 太窄就以中点为准留一点余地
   if (small()) {                   // 手机：量出计分表、比分、按钮占了哪里，骰子只落在剩下的地方
-    const tall = !wide(), top = tall && help ? box('help').bottom : 8, kept = tall && S.kept.length ? 1.25 * k : 0;
-    const [z0, z1] = span(zAt(top + kept + 1.25 * k), zAt(box('tip').top - 1.25 * k), .5);
+    const tall = !wide(), top = !tall ? 8 : help ? box('help').bottom : 52, kept = tall && S.kept.length ? 1.25 * k : 0;
+    const [z0, z1] = span(zAt(top + kept + 1.25 * k), zAt((tall ? box('foot').top : Math.min(box('tip').top, innerHeight - 76)) - 1.25 * k), .5);
     const [x0, x1] = tall ? [-2.35, 2.35] : span(xAt(box('score').right + k), xAt(box('acts').left - k), 2);
     return { x0, x1, z0, z1, keptZ: zAt(top + .75 * k) };
   }
   if (!wide()) { const a = zAt(292), b = zAt(innerHeight - 245); return { x0: -2.35, x1: 2.35, z0: a, z1: Math.max(a + 2.6, Math.min(b, a + 4)), keptZ: zAt(218) }; }
-  const x0 = -view().w / 2 + 4.3, x1 = xAt(innerWidth - (330 * u + 100));
-  return { x0, x1: Math.max(x0 + 3.4, Math.min(x1, x0 + 7)), z0: -2.3, z1: 1.3 };
+  const left = -view().w / 2, x1 = xAt(innerWidth - (330 * u + 80)), x0 = left + (x1 - left < 7.7 ? 3.95 : 4.3);      // 平板横屏窄，贴近已留下的骰子
+  return { x0, x1: Math.max(x0 + 3, Math.min(x1, x0 + 7)), z0: -2.3, z1: 1.3 };
 }
 function keptSpot(k) { return wide() ? { x: -view().w / 2 + 1.25 + k % 2 * 1.3, z: -2.6 + (k >> 1) * 1.3 } : { x: -2.62 + k * 1.05, z: zone().keptZ }; }
 
@@ -743,7 +763,7 @@ function square(R) {
 }
 function place(d, now) {
   if (d.path) {                    // 播放录下的轨迹；最后几帧贴到完全放平
-    const f = Math.max(0, (now - d.t0) / 1000 / STEP / KEEP), n = d.path.length, i = Math.floor(f);
+    const f = Math.max(0, (now - d.t0) / 1000 / STEP / KEEP * d.rate), n = d.path.length, i = Math.floor(f);
     if (i >= n - 1) return { R: d.R, p: [d.x, .5, d.z], done: true };
     const a = d.path[i], b = d.path[i + 1], k = f - i, e = Math.max(0, 1 - (n - 1 - f) / 10), mix = (u, v, w) => (u + (v - u) * k) * (1 - e) + w * e, end = [d.x, .5, d.z];
     return { R: square(a.R.map((x, j) => mix(x, b.R[j], d.R[j]))), p: a.p.map((x, j) => mix(x, b.p[j], end[j])), done: false };
@@ -903,13 +923,13 @@ function toggle(i) {
 function layout(fresh) {            // 新掷一次，并把刚留下的骰子挪到一边
   const now = performance.now(), old = vis, was = shown;
   const moved = was.sel.flatMap((x, i) => x ? [old[was.kept.length + i]] : []);
-  const T = S.dice.length ? throwDice(S.dice, mode !== 'local' && mySeat() !== S.cur) : { dice: [], knocks: [], ms: 0 };
+  const T = S.dice.length ? throwDice(S.dice, mode !== 'local' && mySeat() !== S.cur) : { dice: [], knocks: [], ms: 0 }, rate = rush() ? 1.5 : 1;
   vis = [...S.kept.map((v, k) => {
     const from = k < was.kept.length ? old[k] : moved[k - was.kept.length], to = keptSpot(k);
     return { v, ...to, R: from ? from.R : poseOf(v, k), fx: from ? from.x : to.x, fz: from ? from.z : to.z, t0: fresh ? now : -1e9 };
-  }), ...T.dice.map(d => ({ ...d, t0: fresh && !CALM ? now : -1e9 }))];
-  rollMs = CALM ? 0 : T.ms;
-  if (fresh) { if (CALM) playClip(anyOf(CLIPS.throws), 0, .7); else playRoll(T.knocks); if (moved.length) playClip(anyOf(CLIPS.knocks), .4, .2, -4); }
+  }), ...T.dice.map(d => ({ ...d, rate, t0: fresh && !CALM ? now : -1e9 }))];
+  rollMs = CALM ? 0 : T.ms / rate;
+  if (fresh) { if (CALM) playClip(anyOf(CLIPS.throws), 0, .7); else playRoll(T.knocks.map(k => ({ ...k, t: k.t / rate }))); if (moved.length) playClip(anyOf(CLIPS.knocks), .4, .2, -4); }
   $('dice').replaceChildren(...T.dice.map((d, i) => {
     const b = document.createElement('button'); b.className = 'hit';
     b.onclick = e => { if (!e.detail) toggle(i); };      // 键盘操作；手指和鼠标由 #game 统一处理
@@ -997,8 +1017,17 @@ function paint() {
       c.className = (k ? 'foe' : 'me') + (i === S.cur ? ' cur' : '') + (S.players[i].on ? '' : ' off'); tr.append(c);
       if (!k) tr.append(Object.assign(document.createElement(cls === 'hd' ? 'th' : 'td'), { className: 'mid', textContent: mid }));
     }); return tr; };
-  $('score').className = n > 2 ? 'crowd' : '';
-  $('score').replaceChildren(
+  const many = n > (small() && wide() ? 3 : 4); $('foot').classList.toggle('many', many);
+  $('score').className = many ? 'many' : n > 2 ? 'crowd' : '';
+  const box = (cls, ...kids) => { const d = document.createElement('div'); d.className = cls; d.append(...kids); return d; }, table = document.createElement('table');
+  if (many) {                      // 人多时：一人一格，按出手顺序排两行
+    $('score').style.setProperty('--cols', Math.ceil(n / 2));
+    $('score').replaceChildren(box('sum', `目标 ${S.target}　本回合 ${S.turn}${pts && !rolling ? ' + ' + pts : ''}`), ...order.map((i, k) => {
+      const p = S.players[i], b = document.createElement('b'), s = document.createElement('span');
+      b.textContent = mode !== 'local' && i === seat ? '你' : p.name; s.textContent = p.on ? p.score : '掉线';
+      return box('one' + (k ? '' : ' me') + (i === S.cur ? ' cur' : '') + (p.on ? '' : ' off'), b, s); }));
+  } else $('score').replaceChildren(table);
+  if (!many) table.append(
     row('hd', '目标', i => (mode !== 'local' && i === seat ? '你' : S.players[i].name) + (S.players[i].on ? '' : '（掉线）')),
     row('big', S.target, i => S.players[i].score),
     row('', '本回合', i => i === S.cur ? S.turn : 0),
@@ -1031,11 +1060,14 @@ addEventListener('resize', () => {  // 手机浏览器的地址栏会让高度�
 /* ---------- 事件 ---------- */
 $('bName').onclick = () => { $('name').textContent = randomName([myName()]); };
 $('bName').click();
-$('bLocal').onclick = () => { mode = 'local'; S = newGame([myName(), randomName([myName()])], +$('target').value); render(); };
-$('bAi').onclick = () => { mode = 'ai'; seat = 0; S = newGame([myName(), randomName([myName()])], +$('target').value); changed(); };
+function start(m, names, isAi) { mode = m; seat = 0; S = newGame(names, +$('target').value); S.players.forEach((p, i) => { p.ai = isAi(i); }); changed(); }
+const crew = () => { const names = [myName()]; while (names.length < +$('count').value) names.push(randomName(names)); return names; };
+$('bLocal').onclick = () => start('local', crew(), () => false);
+$('bAi').onclick = () => start('ai', crew(), i => i > 0);
 $('bHost').onclick = host;
 $('joinForm').onsubmit = e => { e.preventDefault(); join($('code').value); };
-$('bStart').onclick = () => { S = newGame(lobbyNames(), +$('target').value); changed(); };
+$('bStart').onclick = () => start('host', lobbyNames(), i => i > 0 && !!guests[i - 1].ai);
+$('bBot').onclick = () => { if (guests.length < MAX - 1) guests.push({ ai: true, name: randomName(lobbyNames()) }); sync(); showLobby(lobbyShown()); };
 // 点桌面：轮到你就掷骰；挑骰子时选中离手指最近的那颗，靠得再近也不会点错
 $('game').onclick = e => {
   if (!S || !e.detail || rolling || S.phase === 'over' || mySeat() !== S.cur || e.target.closest('.key')) return;
